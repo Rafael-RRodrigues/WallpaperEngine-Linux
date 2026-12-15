@@ -2,6 +2,24 @@
 
 For a playback issue, include the output of `python3 nativewall.py --version`, your distribution, Qt and Plasma versions, GPU, session type and steps to reproduce. Mention whether the problem affects the gallery, the desktop or both. Remove personal paths from logs and keep licensed content out of issues and commits.
 
+## Branch workflow
+
+`dev` is the integration trunk. Start each version from the latest `dev` and keep its changes together on `version/<number>`. For example, to start a new alpha, run
+
+```sh
+git switch dev
+git pull --ff-only origin dev
+git switch -c version/0.2.0-alpha.2
+git push -u origin HEAD
+```
+
+1. Develop the version on its branch. Update the plugin metadata, changelog and package examples before integration.
+2. Merge the finished version into `dev`. When using a pull request, select `dev` as the base.
+3. Run the [tests](#test-a-change) and [AppImage checks](#build-the-appimage) on the merged `dev` commit. Record its SHA with `git rev-parse HEAD`. If a check fails, fix it on the version branch, merge again and repeat the checks.
+4. Promote the tested commit to `main` with a fast-forward. If `dev` has moved, use the recorded SHA or test the newer commit before promoting it.
+
+Tag versions on `main` when ready to distribute. Publishing the AppImage is a separate manual step.
+
 ## Test a change
 
 Run the unit tests from the repository root. They require only Python and use temporary files.
