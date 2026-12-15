@@ -2,9 +2,27 @@
 
 Native Wall plays silent MP4 wallpapers and three unpacked Wallpaper Engine scenes on KDE Plasma 6. Qt Quick renders the layers directly inside Plasma on Wayland. The preview uses the same renderer in a regular window. Neither mode needs Steam running, Wine, Proton, a screen capture service or a background daemon.
 
-## Try it
+## Open the gallery
+
+```sh
+python3 nativewall.py
+```
+
+The Portuguese interface lists supported scenes and local Steam Workshop videos. No Steam download is triggered. Click a thumbnail or press the arrow keys to preview. **Abrir MP4** adds a clip to the current session. Space pauses playback. F11 or a double click toggles full screen. Escape leaves full screen or closes the window.
+
+**Aplicar no Plasma** asks for confirmation before installing or updating the plugin for your user and applying the selected wallpaper, speed and pause state across Plasma desktops and monitors. Keep the source files in place. To use another wallpaper, choose it in Plasma's wallpaper settings.
+
+```sh
+python3 nativewall.py shortcut
+```
+
+This creates a local **Native Wall.desktop** shortcut in the checkout. Recreate it if you move the checkout. For a scene-only preview without Steam discovery use `python3 nativewall.py preview`.
+
+## Requirements
 
 Use Python 3.10+, Qt 6 Quick with the `qml` runner, Qt Shader Tools with `qsb`, and KDE Plasma 6 with `kpackagetool6`. On CachyOS the Qt tools live under `/usr/lib/qt6/bin`. Set `QT6_BIN` to that directory on systems with a different tool layout.
+
+The first launch builds a small Qt launcher under `build/` using Qt 6 development files, `moc`, `pkg-config` and a C++17 compiler. If unavailable, the gallery falls back to the Qt QML runner in preview mode. Applying a selection from the window requires `qdbus6` and a running Plasma 6 session.
 
 For videos, install the Qt 6 Multimedia QML module and its FFmpeg backend. The preview opens the first video in the list. To use the default Steam library or an individual file, run one of these commands.
 
@@ -21,7 +39,7 @@ To include the original three scenes, place your licensed installation at `wallp
 python3 nativewall.py preview --root "/path/to/wallpaper_engine"
 ```
 
-Omit `--root` when using the local default. Select a scene with the dropdown or arrow keys. Space pauses and resumes. Escape closes the preview.
+Omit `--root` when using the local default.
 
 ## Add to Plasma
 
@@ -45,9 +63,11 @@ These effects are approximations. The renderer uses its own shader and alpha com
 
 ## Development
 
-`python3 nativewall.py build` follows the project, scene, model and material JSON files. It validates the layer profiles, records local image URLs and bakes the GLSL shader into a Qt shader package. The resulting `build/package/` is specific to this computer. Python only runs during setup or preview launch.
+`python3 nativewall.py build` follows the project, scene, model and material JSON files. It validates the layer profiles, records local image URLs and bakes the GLSL shader into a Qt shader package. The resulting `build/package/` is specific to this computer. Python handles setup, launch and explicit changes to the Plasma wallpaper. Playback runs in Qt.
 
 Run `python3 -m unittest discover -s tests` to check video discovery without Steam or a display.
+
+After building a library with at least three items, run `/usr/lib/qt6/bin/qmltestrunner -input tests/tst_gallery.qml` to test the gallery. This test substitutes a mock for the Plasma integration.
 
 With a graphical session, build a selection of moving clips at least four seconds long. Run the video test using the Qt 6 QML runner.
 

@@ -52,6 +52,12 @@ def discover(workshop, files, warn):
                 if path.is_absolute() or not target.is_relative_to(project):
                     raise ValueError("Video must be inside the project")
                 entry = video_entry(target, data.get("title"), "workshop:" + project.name)
+                preview = data.get("preview")
+                if isinstance(preview, str) and preview:
+                    image = (project / preview).resolve()
+                    if (image.is_relative_to(project) and image.is_file()
+                            and image.suffix.lower() in (".jpg", ".jpeg", ".png", ".gif", ".webp")):
+                        entry["cover"] = image.as_uri()
                 entries.setdefault(entry["video"], entry)
             except (OSError, ValueError, RuntimeError) as exc:
                 warn(f"Skipping Workshop item {project.name}: {exc}")

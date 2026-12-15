@@ -14,7 +14,10 @@ Rectangle {
     property color accent: "white"
     property color detail: "red"
     property real elapsed: 0
-    readonly property var scene: Library.scenes[sceneIndex] || Library.scenes[0]
+    property var selection: null
+    readonly property var scene: selection || Library.scenes[sceneIndex] || Library.scenes[0] ||
+                                 {width: 1, height: 1, layers: []}
+    readonly property bool failed: failure.visible
     readonly property bool isVideo: !!scene.video
     readonly property alias videoLayer: videoLoader.item
     readonly property real zoom: Math.max(width / scene.width, height / scene.height)

@@ -12,3 +12,6 @@ __pycache__/
 
 # Keep local media out of the source repository.
 *.[mM][pP]4
+
+# Local launcher contains the absolute path to this checkout.
+/Native Wall.desktop

@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 
+import desktop
 from videos import discover, steam_workshop
 
 ROOT = Path(__file__).resolve().parent
@@ -66,7 +67,11 @@ def import_project(projects, name):
             "scroll": params.get("Scroll 1 X", 0),
             "rates": [params.get(f"Speed{i}", 0) for i in range(3)],
         })
-    return {"id": name, "title": project["title"], "width": size["width"],
+    try:
+        cover = local_file(base, project.get("preview", "preview.jpg")).as_uri()
+    except ValueError:
+        cover = ""
+    return {"id": name, "title": project["title"], "cover": cover, "width": size["width"],
             "height": size["height"], "layers": layers}
 
 
@@ -85,7 +90,7 @@ def warn(message):
     print(message, file=sys.stderr)
 
 
-def build(app, workshop=None, files=()):
+def build(app, workshop=None, files=(), allow_empty=False):
     projects = app.resolve() / "projects/defaultprojects"
     scenes = []
     for name in PROFILES:
@@ -98,7 +103,7 @@ def build(app, workshop=None, files=()):
     if workshop and not any(entry["id"].startswith("workshop:") for entry in videos):
         warn("No MP4 wallpapers found in the selected Workshop folder.")
     scenes.extend(videos)
-    if not scenes:
+    if not scenes and not allow_empty:
         raise ValueError("No supported wallpapers. Check --root or use --workshop or --video.")
     for scene in scenes:
         scene["label"] = scene["title"] + (" · MP4" if "video" in scene else "")
@@ -121,7 +126,7 @@ def build(app, workshop=None, files=()):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["build", "preview", "install", "remove"])
+    parser.add_argument("action", nargs="?", default="gui", choices=["gui", "shortcut", "build", "preview", "install", "remove"])
     parser.add_argument("--root", type=Path, default=ROOT / "wallpaper_engine",
                         help="Wallpaper Engine installation folder")
     parser.add_argument("--workshop", nargs="?", const="auto", metavar="DIRECTORY",
@@ -129,6 +134,9 @@ def main():
     parser.add_argument("--video", type=Path, action="append", default=[], metavar="FILE",
                         help="Include an individual local MP4, repeatable")
     args = parser.parse_args()
+    if args.action == "shortcut":
+        desktop.shortcut()
+        return
     package_id = read_json(ROOT / "package/metadata.json")["KPlugin"]["Id"]
     kpackage = ["kpackagetool6", "--type", "Plasma/Wallpaper"]
     if args.action == "remove":
@@ -137,14 +145,22 @@ def main():
     workshop = None
     if args.workshop:
         workshop = steam_workshop() if args.workshop == "auto" else Path(args.workshop)
-    build(args.root, workshop, args.video)
-    if args.action == "preview":
-        subprocess.run([qt_tool("qml"), ROOT / "Preview.qml"], check=True)
-    if args.action == "install":
-        data = Path(os.getenv("XDG_DATA_HOME") or Path.home() / ".local/share")
-        installed = data / "plasma/wallpapers" / package_id
-        op = "--upgrade" if installed.exists() else "--install"
-        subprocess.run(kpackage + [op, PACKAGE], check=True)
+    elif args.action == "gui" and not args.video:
+        try:
+            workshop = steam_workshop()
+        except ValueError:
+            pass  # Steam is optional for the standalone window.
+    gui = args.action in ("gui", "preview")
+    build(args.root, workshop, args.video, allow_empty=gui)
+    if gui:
+        try:
+            command = [desktop.launcher(), sys.executable]
+        except (OSError, subprocess.CalledProcessError) as exc:
+            warn(f"Preview only. Plasma integration unavailable: {exc}")
+            command = [qt_tool("qml"), ROOT / "Preview.qml"]
+        subprocess.run(command, cwd=ROOT, check=True)
+    elif args.action == "install":
+        desktop.install()
 
 
 if __name__ == "__main__":
