@@ -5,7 +5,9 @@
         "Name": "Native Wall",
         "Description": "Play silent MP4 wallpapers and selected Wallpaper Engine scenes in Plasma",
         "Icon": "preferences-desktop-wallpaper",
-        "Version": "0.1.0",
+        "Version": "0.2.0-alpha.1",
+        "License": "MIT",
+        "Website": "https://github.com/Rafael-RRodrigues/WallpaperEngine-Linux",
         "Authors": [{"Name": "Rafael Rodrigues"}]
     }
 }

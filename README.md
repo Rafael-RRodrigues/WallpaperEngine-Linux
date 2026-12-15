@@ -1,83 +1,81 @@
 # Native Wall
 
-Native Wall plays silent MP4 wallpapers and three unpacked Wallpaper Engine scenes on KDE Plasma 6. Qt Quick renders the layers directly inside Plasma on Wayland. The preview uses the same renderer in a regular window. Neither mode needs Steam running, Wine, Proton, a screen capture service or a background daemon.
+**0.2.0-alpha.1** · KDE Plasma 6 · Qt Quick · [MIT](LICENSE)
 
-## Open the gallery
+Preview a local MP4, pick a video from your Steam Workshop library, or bring one of three Wallpaper Engine scenes to your Plasma desktop. The wallpaper keeps playing after you close the gallery. Plasma renders it directly, without a separate background service, Wine or Proton.
+
+**Alpha status** — Tested on CachyOS with Plasma 6 and Wayland. The gallery is in Brazilian Portuguese. Playback is silent. Other desktops and Plasma 5 are unsupported.
+
+[Run from source](#run-from-source) · [Use an AppImage](#use-an-appimage) · [Supported media](#supported-media) · [Build and test](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
+
+## Run from source
+
+Install Python 3.10+, Qt 6 Quick, Qt Quick Controls and Dialogs, Qt Shader Tools (`qsb`), Qt Multimedia with its FFmpeg backend, and KDE Plasma 6. Applying a wallpaper requires `kpackagetool6` and `qdbus6` or `qdbus-qt6` on your PATH.
+
+On first launch, Native Wall builds a small launcher using a C++17 compiler, Qt 6 development files, `moc` and `pkg-config`. If these tools are unavailable, the Qt 6 `qml` runner can open the gallery in preview mode. Set `QT6_BIN` if the Qt tools are outside the standard locations.
+
+From a writable checkout, run
 
 ```sh
 python3 nativewall.py
 ```
 
-The Portuguese interface lists supported scenes and local Steam Workshop videos. No Steam download is triggered. Click a thumbnail or press the arrow keys to preview. **Abrir MP4** adds a clip to the current session. Space pauses playback. F11 or a double click toggles full screen. Escape leaves full screen or closes the window.
+1. Pick a thumbnail or click **Abrir MP4** to open a local file. You can try a video without Steam or Wallpaper Engine.
+2. Adjust speed and playback. The arrow keys switch wallpapers, Space pauses, F11 toggles full screen and Ctrl+O opens a file.
+3. Click **Aplicar no Plasma** and confirm. This installs or updates the plugin for your user and applies the current selection, speed and pause state to **all Plasma desktops and monitors**.
 
-**Aplicar no Plasma** asks for confirmation before installing or updating the plugin for your user and applying the selected wallpaper, speed and pause state across Plasma desktops and monitors. Keep the source files in place. To use another wallpaper, choose it in Plasma's wallpaper settings.
+Keep the original files in place. Native Wall stores references to them. An MP4 added through the file picker stays in the gallery for the current session and can still play on the desktop after you close the window.
+
+To create a desktop shortcut in the checkout, run `python3 nativewall.py shortcut`. Recreate it if you move the folder.
+
+## Use an AppImage
+
+If you have the alpha AppImage and its matching checksum, run these commands in the download directory.
 
 ```sh
-python3 nativewall.py shortcut
+sha256sum -c NativeWall-0.2.0-alpha.1-x86_64.AppImage.sha256
+chmod +x NativeWall-0.2.0-alpha.1-x86_64.AppImage
+./NativeWall-0.2.0-alpha.1-x86_64.AppImage
 ```
 
-This creates a local **Native Wall.desktop** shortcut in the checkout. Recreate it if you move the checkout. For a scene-only preview without Steam discovery use `python3 nativewall.py preview`.
+If FUSE is unavailable, append `--appimage-extract-and-run` to the launch command.
 
-## Requirements
+The x86_64 package includes the launcher and compiled shader. **It still uses the system Python, Qt and Plasma tools.** A build made with Qt 6.12 requires a compatible Qt installation. On distributions with older Qt versions, try [building locally](CONTRIBUTING.md#build-the-appimage) against your own Qt installation.
 
-Use Python 3.10+, Qt 6 Quick with the `qml` runner, Qt Shader Tools with `qsb`, and KDE Plasma 6 with `kpackagetool6`. On CachyOS the Qt tools live under `/usr/lib/qt6/bin`. Set `QT6_BIN` to that directory on systems with a different tool layout.
+## Supported media
 
-The first launch builds a small Qt launcher under `build/` using Qt 6 development files, `moc`, `pkg-config` and a C++17 compiler. If unavailable, the gallery falls back to the Qt QML runner in preview mode. Applying a selection from the window requires `qdbus6` and a running Plasma 6 session.
+| Source | What works in this alpha |
+| --- | --- |
+| Local and Workshop MP4 files | Silent looping video, center crop, pause and speed controls |
+| Eagle Flag | Animated fabric, weave, shading and three tint controls |
+| Beach | Flowing water, drifting clouds and palm movement |
+| Deep Space | A background image and three drifting galaxy textures |
 
-For videos, install the Qt 6 Multimedia QML module and its FFmpeg backend. The preview opens the first video in the list. To use the default Steam library or an individual file, run one of these commands.
+Video decoding depends on system codecs and GPU support. Software decoding can increase CPU usage for 4K clips. Scene effects are approximations tested with Wallpaper Engine 2.9.23. Packaged scenes (`.pkg`), binary textures, 3D models, arbitrary shaders, scripts and web wallpapers are outside the scope of this alpha.
+
+### Choose a library
+
+The gallery looks for locally installed video projects in Steam Workshop folder `431960`. It reads manifests and thumbnails without downloading subscriptions. For another Steam library, pass its Workshop folder.
 
 ```sh
-python3 nativewall.py preview --workshop
+python3 nativewall.py --workshop "/path/to/steamapps/workshop/content/431960"
+```
+
+To include the three scene profiles, use your licensed Wallpaper Engine installation. The source checkout looks in `wallpaper_engine/` by default. The AppImage checks the default native Steam installation. You can specify the directory explicitly in either case.
+
+```sh
+python3 nativewall.py --root "/path/to/steamapps/common/wallpaper_engine"
 python3 nativewall.py preview --video "/path/to/movie.mp4"
 ```
 
-Use `--workshop "/path/to/steamapps/workshop/content/431960"` for a different Steam library. The importer reads local video manifests only. Repeat `--video` to add multiple files. Videos fill the screen with a center crop, loop silently, and support pause and playback speed. The decoder controls video frame rate. Qt may use software decoding, which can increase CPU usage for 4K video.
+Repeat `--video` for multiple clips. Combine it with `--workshop` to include Workshop videos as well.
 
-To include the original three scenes, place your licensed installation at `wallpaper_engine/` in the repository or specify its location. Missing scenes are skipped. You can also combine `--root` with the video options.
+## Manage the Plasma plugin
 
-```sh
-python3 nativewall.py preview --root "/path/to/wallpaper_engine"
-```
+To install the plugin without opening the gallery, run `python3 nativewall.py install --workshop`. You can also pass `--root` and `--video`. Open Plasma's wallpaper settings and select **Native Wall**. To refresh the list after moving files or changing subscriptions, repeat the install command or apply a wallpaper from the gallery again.
 
-Omit `--root` when using the local default.
+To uninstall, first select a different wallpaper type in Plasma. Then run `python3 nativewall.py remove` or launch the AppImage with `remove`. Deleting the AppImage alone leaves the installed plugin in place.
 
-## Add to Plasma
+## License
 
-```sh
-python3 nativewall.py install --workshop
-```
-
-Use the same flags as your preview to install or update your selection. Repeat the command after changing your subscriptions. In the desktop wallpaper settings, select **Native Wall**, choose a wallpaper, and apply. The three scenes have additional brightness and frame limit controls. Eagle Flag also has three color controls.
-
-Keep the original images and MP4 files in place. If you move the installation, run the install command again with its new location. To uninstall, select another wallpaper first and run `python3 nativewall.py remove`.
-
-## Scene support
-
-| Scene | Native effects |
-| --- | --- |
-| Eagle Flag | Animated fabric, weave, shading and three tint controls |
-| Beach | Flowing water, drifting clouds and palm movement |
-| Deep Space | A base image with three drifting galaxy textures |
-
-These effects are approximations. The renderer uses its own shader and alpha compositing. For example, the cloud layer uses normal transparency in place of additive blending. The scene profiles were tested with Wallpaper Engine 2.9.23. The player skips packaged scenes (`.pkg`), binary textures, 3D models, arbitrary custom shaders, scripts and web wallpapers.
-
-## Development
-
-`python3 nativewall.py build` follows the project, scene, model and material JSON files. It validates the layer profiles, records local image URLs and bakes the GLSL shader into a Qt shader package. The resulting `build/package/` is specific to this computer. Python handles setup, launch and explicit changes to the Plasma wallpaper. Playback runs in Qt.
-
-Run `python3 -m unittest discover -s tests` to check video discovery without Steam or a display.
-
-After building a library with at least three items, run `/usr/lib/qt6/bin/qmltestrunner -input tests/tst_gallery.qml` to test the gallery. This test substitutes a mock for the Plasma integration.
-
-With a graphical session, build a selection of moving clips at least four seconds long. Run the video test using the Qt 6 QML runner.
-
-```sh
-python3 nativewall.py build --workshop
-/usr/lib/qt6/bin/qml tests/Video.qml
-```
-
-The test checks playback, silence, pause, speed and looping by seeking near the end of each clip. It saves two frames per clip under `build/movie-*.png` for visual comparison.
-
-With all three original scenes present, run `python3 tests/check.py` in a graphical session to render nine frames. The test checks for motion followed by a stable paused image for each scene. It also accepts `--root`. Captures remain under `build/`.
-
-The repository contains only the player, its build tools and tests. Wallpaper Engine and its artwork belong to their respective owners. This is an independent project.
+Native Wall is an independent project released under the [MIT License](LICENSE). Wallpaper Engine, Workshop content and other third-party assets remain the property of their respective owners. No wallpapers or proprietary application files are included. The [AppImage runtime](packaging/appimage/LICENSE.runtime) and system dependencies retain their own licenses.

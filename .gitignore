@@ -1,7 +1,10 @@
-# Never publish the local paid installation or forensic evidence.
+# Local projects, development notes and generated packages
 /wallpaper_engine/
 /analysis/
 /build/
+/dist/
+*.AppImage
+*.flatpak
 __pycache__/
 *.pyc
 *.qsb

@@ -9,7 +9,7 @@ import "build/package/contents/ui/Library.js" as Library
 ApplicationWindow {
     id: win
     visible: true
-    title: "Native Wall"
+    title: "Native Wall " + Library.version
     width: 1120
     height: 700
     minimumWidth: 760
@@ -117,12 +117,21 @@ ApplicationWindow {
             Glyph { anchors.centerIn: parent; symbol: "landscape"; ink: "#0e322c"; width: 23; height: width }
         }
         Caption {
+            id: brand
             anchors.left: logo.right
             anchors.leftMargin: 11
             anchors.verticalCenter: parent.verticalCenter
             text: "Native Wall"
             font.pixelSize: 19
             font.weight: Font.DemiBold
+        }
+        Caption {
+            anchors.left: brand.right
+            anchors.leftMargin: 10
+            anchors.verticalCenter: brand.verticalCenter
+            text: Library.version
+            color: win.muted
+            font.pixelSize: 13
         }
         ActionButton {
             anchors.right: parent.right

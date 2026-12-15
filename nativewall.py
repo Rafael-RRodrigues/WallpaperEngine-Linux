@@ -90,6 +90,11 @@ def warn(message):
     print(message, file=sys.stderr)
 
 
+def bake_shader(target):
+    subprocess.run([qt_tool("qsb"), "--glsl", "100 es,120,150", "-o",
+                    target, ROOT / "layer.frag"], check=True)
+
+
 def build(app, workshop=None, files=(), allow_empty=False):
     projects = app.resolve() / "projects/defaultprojects"
     scenes = []
@@ -112,12 +117,16 @@ def build(app, workshop=None, files=(), allow_empty=False):
     with tempfile.TemporaryDirectory(dir=BUILD) as tmp:
         staging = Path(tmp) / "package"
         shutil.copytree(ROOT / "package", staging)
+        shutil.copyfile(ROOT / "LICENSE", staging / "LICENSE")
+        version = read_json(staging / "metadata.json")["KPlugin"]["Version"]
         ui = staging / "contents/ui"
         # Only serialized data is generated. No scripts from the projects are loaded.
         library = ui / "Library.js"
-        library.write_text(library.read_text().replace("[] /* ENTRIES */", json.dumps(scenes)))
-        subprocess.run([qt_tool("qsb"), "--glsl", "100 es,120,150", "-o",
-                        ui / "layer.frag.qsb", ROOT / "layer.frag"], check=True)
+        template = library.read_text().replace('"" /* VERSION */', json.dumps(version))
+        library.write_text(template.replace("[] /* ENTRIES */", json.dumps(scenes)))
+        shader = ui / "layer.frag.qsb"
+        if not shader.exists():
+            bake_shader(shader)
         if PACKAGE.exists():
             PACKAGE.rename(Path(tmp) / "previous")
         staging.rename(PACKAGE)
@@ -125,7 +134,9 @@ def build(app, workshop=None, files=(), allow_empty=False):
 
 
 def main():
+    metadata = read_json(ROOT / "package/metadata.json")["KPlugin"]
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--version", action="version", version=f"Native Wall {metadata['Version']}")
     parser.add_argument("action", nargs="?", default="gui", choices=["gui", "shortcut", "build", "preview", "install", "remove"])
     parser.add_argument("--root", type=Path, default=ROOT / "wallpaper_engine",
                         help="Wallpaper Engine installation folder")
@@ -137,7 +148,7 @@ def main():
     if args.action == "shortcut":
         desktop.shortcut()
         return
-    package_id = read_json(ROOT / "package/metadata.json")["KPlugin"]["Id"]
+    package_id = metadata["Id"]
     kpackage = ["kpackagetool6", "--type", "Plasma/Wallpaper"]
     if args.action == "remove":
         subprocess.run(kpackage + ["--remove", package_id], check=True)
@@ -154,7 +165,8 @@ def main():
     build(args.root, workshop, args.video, allow_empty=gui)
     if gui:
         try:
-            command = [desktop.launcher(), sys.executable]
+            launcher = ROOT / "native-wall-launcher"
+            command = [launcher if launcher.is_file() else desktop.launcher(), sys.executable]
         except (OSError, subprocess.CalledProcessError) as exc:
             warn(f"Preview only. Plasma integration unavailable: {exc}")
             command = [qt_tool("qml"), ROOT / "Preview.qml"]

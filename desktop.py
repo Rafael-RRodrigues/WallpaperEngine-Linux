@@ -42,7 +42,7 @@ X-NativeWall-Generated=true
     print("Created", path)
 
 
-def launcher():
+def launcher(output_dir=BUILD):
     source = ROOT / "ui/launcher.cpp"
     compiler = shutil.which("g++") or shutil.which("clang++")
     if not compiler or not shutil.which("pkg-config"):
@@ -53,12 +53,12 @@ def launcher():
 
     version = pkg("--modversion", "Qt6Quick")
     digest = hashlib.sha256(source.read_bytes() + version.encode()).hexdigest()[:16]
-    program = BUILD / ("native-wall-" + digest)
+    program = output_dir / ("native-wall-" + digest)
     if not program.exists():
         moc = Path(pkg("--variable=libexecdir", "Qt6Core")) / "moc"
-        subprocess.run([moc, source, "-o", BUILD / "launcher.moc"], check=True)
+        subprocess.run([moc, source, "-o", output_dir / "launcher.moc"], check=True)
         flags = shlex.split(pkg("--cflags", "--libs", "Qt6Quick"))
-        subprocess.run([compiler, "-std=c++17", "-fPIC", "-I", BUILD, source,
+        subprocess.run([compiler, "-std=c++17", "-fPIC", "-I", output_dir, source,
                         "-o", program, *flags], check=True)
     return program
 

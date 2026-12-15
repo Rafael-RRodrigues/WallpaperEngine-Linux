@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Native Wall
+Comment=Preview and apply animated wallpapers in KDE Plasma 6
+Comment[pt_BR]=Visualize e aplique papéis de parede animados no KDE Plasma 6
+Icon=native-wall
+Exec=native-wall
+Terminal=false
+Categories=Utility;Qt;KDE;

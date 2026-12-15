@@ -1,4 +1,5 @@
 .pragma library
+var version = "" /* VERSION */;
 var scenes = [] /* ENTRIES */;
 
 function indexFor(id, previousIndex) {
