@@ -8,7 +8,9 @@ Kirigami.FormLayout {
     id: settings
     twinFormLayouts: parentLayout
     property alias formLayout: settings
-    property alias cfg_Scene: selector.currentIndex
+    property int cfg_Scene: 0
+    property string cfg_WallpaperId: ""
+    readonly property var selected: Library.scenes[selector.currentIndex]
     property alias cfg_Speed: speed.value
     property alias cfg_Brightness: brightness.value
     property alias cfg_Fps: rate.value
@@ -20,8 +22,13 @@ Kirigami.FormLayout {
     Controls.ComboBox {
         id: selector
         implicitWidth: Kirigami.Units.gridUnit * 12
-        Kirigami.FormData.label: "Scene"
-        model: Library.scenes.map(scene => scene.title)
+        Kirigami.FormData.label: "Wallpaper"
+        model: Library.scenes.map(scene => scene.label)
+        currentIndex: Library.indexFor(settings.cfg_WallpaperId, settings.cfg_Scene)
+        onActivated: index => {
+            settings.cfg_WallpaperId = Library.scenes[index].id
+            settings.cfg_Scene = index
+        }
     }
     Controls.SpinBox {
         id: speed
@@ -32,6 +39,7 @@ Kirigami.FormLayout {
     }
     Controls.SpinBox {
         id: brightness
+        visible: !settings.selected?.video
         Kirigami.FormData.label: "Brightness (%)"
         from: 10
         to: 150
@@ -39,6 +47,7 @@ Kirigami.FormLayout {
     }
     Controls.SpinBox {
         id: rate
+        visible: !settings.selected?.video
         Kirigami.FormData.label: "Frame limit (fps)"
         from: 10
         to: 60
@@ -50,17 +59,17 @@ Kirigami.FormLayout {
     }
     KQuickControls.ColorButton {
         id: fabric
-        visible: selector.currentIndex === 0
+        visible: settings.selected?.id === "eagleflag"
         Kirigami.FormData.label: "Fabric"
     }
     KQuickControls.ColorButton {
         id: accent
-        visible: selector.currentIndex === 0
+        visible: settings.selected?.id === "eagleflag"
         Kirigami.FormData.label: "First accent"
     }
     KQuickControls.ColorButton {
         id: detail
-        visible: selector.currentIndex === 0
+        visible: settings.selected?.id === "eagleflag"
         Kirigami.FormData.label: "Second accent"
     }
 }

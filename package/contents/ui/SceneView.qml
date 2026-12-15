@@ -15,12 +15,39 @@ Rectangle {
     property color detail: "red"
     property real elapsed: 0
     readonly property var scene: Library.scenes[sceneIndex] || Library.scenes[0]
+    readonly property bool isVideo: !!scene.video
+    readonly property alias videoLayer: videoLoader.item
     readonly property real zoom: Math.max(width / scene.width, height / scene.height)
+
+    Loader {
+        id: videoLoader
+        anchors.fill: parent
+        active: view.isVideo
+        source: "VideoLayer.qml"
+    }
+    Binding {
+        target: videoLoader.item
+        property: "paused"
+        value: view.paused
+        when: !!videoLoader.item
+    }
+    Binding {
+        target: videoLoader.item
+        property: "speed"
+        value: view.speed
+        when: !!videoLoader.item
+    }
+    Binding {
+        target: videoLoader.item
+        property: "video"
+        value: view.scene.video || ""
+        when: !!videoLoader.item
+    }
 
     Timer {
         property double previous: 0
         interval: Math.round(1000 / Math.max(1, Math.min(view.fps, 60)))
-        running: view.visible && !view.paused && view.speed > 0 && !failure.visible
+        running: !view.isVideo && view.visible && !view.paused && view.speed > 0 && !failure.visible
         repeat: true
         onRunningChanged: previous = Date.now()
         onTriggered: {
@@ -73,8 +100,12 @@ Rectangle {
         width: parent.width * 0.8
         horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.Wrap
-        text: "Native Wall could not load this scene. Check the local files and run the installer again."
+        textFormat: Text.PlainText
+        text: view.isVideo ? "Video unavailable. Check the local MP4 and Qt Multimedia installation."
+                           : "Native Wall could not load this scene. Check the local files and run the installer again."
         visible: {
+            if (view.isVideo)
+                return videoLoader.status === Loader.Error || !!videoLoader.item?.failed
             for (let i = 0; i < layers.count; ++i)
                 if (layers.itemAt(i)?.failed) return true
             return false

@@ -9,3 +9,6 @@ __pycache__/
 *.pkg
 *.dll
 *.exe
+
+# Keep local media out of the source repository.
+*.[mM][pP]4

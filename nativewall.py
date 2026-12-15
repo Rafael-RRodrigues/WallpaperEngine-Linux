@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a local Plasma package from a user's unpacked default projects."""
+"""Build a local Plasma package from local scenes and silent MP4 videos."""
 
 import argparse
 import json
@@ -9,6 +9,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
+
+from videos import discover, steam_workshop
 
 ROOT = Path(__file__).resolve().parent
 BUILD = ROOT / "build"
@@ -79,22 +81,42 @@ def qt_tool(name):
     return path
 
 
-def build(app):
+def warn(message):
+    print(message, file=sys.stderr)
+
+
+def build(app, workshop=None, files=()):
     projects = app.resolve() / "projects/defaultprojects"
-    scenes = [import_project(projects, name) for name in PROFILES]
+    scenes = []
+    for name in PROFILES:
+        if (projects / name).is_dir():
+            try:
+                scenes.append(import_project(projects, name))
+            except (OSError, ValueError, TypeError, KeyError, IndexError) as exc:
+                warn(f"Skipping {name}: {exc}")
+    videos = discover(workshop, files, warn)
+    if workshop and not any(entry["id"].startswith("workshop:") for entry in videos):
+        warn("No MP4 wallpapers found in the selected Workshop folder.")
+    scenes.extend(videos)
+    if not scenes:
+        raise ValueError("No supported wallpapers. Check --root or use --workshop or --video.")
+    for scene in scenes:
+        scene["label"] = scene["title"] + (" · MP4" if "video" in scene else "")
+
     BUILD.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=BUILD) as tmp:
         staging = Path(tmp) / "package"
         shutil.copytree(ROOT / "package", staging)
         ui = staging / "contents/ui"
         # Only serialized data is generated. No scripts from the projects are loaded.
-        (ui / "Library.js").write_text(".pragma library\nvar scenes = " + json.dumps(scenes) + ";\n")
+        library = ui / "Library.js"
+        library.write_text(library.read_text().replace("[] /* ENTRIES */", json.dumps(scenes)))
         subprocess.run([qt_tool("qsb"), "--glsl", "100 es,120,150", "-o",
                         ui / "layer.frag.qsb", ROOT / "layer.frag"], check=True)
         if PACKAGE.exists():
             PACKAGE.rename(Path(tmp) / "previous")
         staging.rename(PACKAGE)
-    print("Built", PACKAGE, "for", ", ".join(s["title"] for s in scenes), flush=True)
+    print(f"Built {PACKAGE} with {len(scenes) - len(videos)} scenes and {len(videos)} videos", flush=True)
 
 
 def main():
@@ -102,13 +124,20 @@ def main():
     parser.add_argument("action", choices=["build", "preview", "install", "remove"])
     parser.add_argument("--root", type=Path, default=ROOT / "wallpaper_engine",
                         help="Wallpaper Engine installation folder")
+    parser.add_argument("--workshop", nargs="?", const="auto", metavar="DIRECTORY",
+                        help="Include local Steam Workshop videos (optionally specify the 431960 folder)")
+    parser.add_argument("--video", type=Path, action="append", default=[], metavar="FILE",
+                        help="Include an individual local MP4, repeatable")
     args = parser.parse_args()
     package_id = read_json(ROOT / "package/metadata.json")["KPlugin"]["Id"]
     kpackage = ["kpackagetool6", "--type", "Plasma/Wallpaper"]
     if args.action == "remove":
         subprocess.run(kpackage + ["--remove", package_id], check=True)
         return
-    build(args.root)
+    workshop = None
+    if args.workshop:
+        workshop = steam_workshop() if args.workshop == "auto" else Path(args.workshop)
+    build(args.root, workshop, args.video)
     if args.action == "preview":
         subprocess.run([qt_tool("qml"), ROOT / "Preview.qml"], check=True)
     if args.action == "install":

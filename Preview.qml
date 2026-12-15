@@ -31,8 +31,13 @@ ApplicationWindow {
             anchors.rightMargin: 12
             ComboBox {
                 id: selector
-                model: Library.scenes.map(s => s.title)
-                Layout.preferredWidth: 190
+                model: Library.scenes.map(s => s.label)
+                Component.onCompleted: currentIndex = Math.max(0, Library.scenes.findIndex(s => !!s.video))
+                Layout.fillWidth: true
+                Layout.minimumWidth: 185
+                Layout.maximumWidth: 480
+                ToolTip.visible: hovered
+                ToolTip.text: currentText
             }
             Item { Layout.fillWidth: true }
             Label { text: "Speed" }

@@ -3,7 +3,7 @@
     "KPlugin": {
         "Id": "io.github.rafaelrrodrigues.nativewall",
         "Name": "Native Wall",
-        "Description": "Play selected local Wallpaper Engine scenes in Plasma",
+        "Description": "Play silent MP4 wallpapers and selected Wallpaper Engine scenes in Plasma",
         "Icon": "preferences-desktop-wallpaper",
         "Version": "0.1.0",
         "Authors": [{"Name": "Rafael Rodrigues"}]
