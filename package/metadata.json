@@ -1,0 +1,11 @@
+{
+    "KPackageStructure": "Plasma/Wallpaper",
+    "KPlugin": {
+        "Id": "io.github.rafaelrrodrigues.nativewall",
+        "Name": "Native Wall",
+        "Description": "Play selected local Wallpaper Engine scenes in Plasma",
+        "Icon": "preferences-desktop-wallpaper",
+        "Version": "0.1.0",
+        "Authors": [{"Name": "Rafael Rodrigues"}]
+    }
+}

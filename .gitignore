@@ -1,0 +1,11 @@
+# Never publish the local paid installation or forensic evidence.
+/wallpaper_engine/
+/analysis/
+/build/
+__pycache__/
+*.pyc
+*.qsb
+*.tex
+*.pkg
+*.dll
+*.exe
